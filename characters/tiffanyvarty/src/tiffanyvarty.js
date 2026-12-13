@@ -93,19 +93,19 @@
     dress: {
       model(k) {
         const H = BL.heroBody, { makeVox, voxelGeometry, geometry } = BL.models, u = k.u, F = H.FRONT;
-        const top = "#1b1b1f", topDk = "#2a2a31", pink = "#e23a72", pinkDk = "#c42f62", skin = "#f6d2b8", skinDk = "#e6bca0", bow = "#ff6fa8";
+        const top = "#1b1b1f", topDk = "#2a2a31", pink = "#e23a72", pinkDk = "#c42f62", skin = "#f6d2b8", skinDk = "#e6bca0", red = "#d3122b", redDk = "#a50d22", bow = "#ec2a3e";
         const body = H.build(k, {
-          slim: true, skin, torso: [pink, pink, top, top, top, top, top, top, top, top, top, topDk, null], sleeve: top,
+          slim: true, skin, torso: [red, red, top, top, top, top, top, top, top, top, top, topDk, null], sleeve: top,
           belt: { color: "#7a4a26", gold: "#ffc23c", goldDark: "#c98a1b", goldLight: "#ffe08a" },
-          skirt: [[1.5, pink, pinkDk, 0.12], [2, pinkDk, null, 0.02]],
+          skirt: [[1.5, red, redDk, 0.12], [2, redDk, null, 0.02]],
           emblem: (g, chestZ, y0, y1) => {
             const z = chestZ(y0) + 0.02, at = (x, t) => [x, y0 + (y1 - y0) * t, z - (chestZ(y0) - chestZ(y0 + (y1 - y0) * t))];
             H.slab(g, [at(0.5, 0.98), at(0.05, 0.56), at(0.62, 0.56), at(-0.4, 0.02), at(-0.02, 0.46), at(-0.58, 0.46)], F, 0.08, 1, "#ffc23c", "#c98a1b");
           },
           boot: { color: "#17171a", sole: "#2f2f34", detail: (g, B) => {
             const z = B.foot[0][5] + B.foot[0][2] - 0.6, y = B.foot[1][0] + 0.1, n = [0, 0.8, 0.6];
-            for (const side of [-1, 1]) H.slab(g, [[0.12 * side, y - 0.2, z], [0.85 * side, y - 0.42, z], [0.85 * side, y + 0.42, z], [0.12 * side, y + 0.2, z]], n, 0.22, 0.85, bow, pink);
-            H.slab(g, H.rect(-0.2, 0.2, y - 0.22, y + 0.22, z), n, 0.3, 0.8, pink);
+            for (const side of [-1, 1]) H.slab(g, [[0.12 * side, y - 0.2, z], [0.85 * side, y - 0.42, z], [0.85 * side, y + 0.42, z], [0.12 * side, y + 0.2, z]], n, 0.22, 0.85, bow, red);
+            H.slab(g, H.rect(-0.2, 0.2, y - 0.22, y + 0.22, z), n, 0.3, 0.8, redDk);
           } }
         });
         const armL = merge(body.arm), ink = "#3a2350", high = [0.95 / body.armScale, -2.05, -0.25], low = [0.85 / body.armScale, -6.1, -0.75];
@@ -167,8 +167,54 @@
         }
         lock(3, -1, -3);
         const blocks = voxelGeometry(v, { unit: u, palette: [hair, hairDk, band], origin: { x: -4 * u, y: 0, z: -4 * u } });
-        const head = (shut) => merge(blocks, H.scaled(face(shut), u));
-        return { ...body, armL, headOpen: head(false), headClosed: head(true) };
+        const ribbon = (g, pts, w, color, back) => {
+          for (let i = 0; i + 1 < pts.length; i++) {
+            const [a, b] = [pts[i], pts[i + 1]], wa = w * (1 + i * 0.06), wb = w * (1 + (i + 1) * 0.06);
+            const quad = [[a[0] - wa, a[1], a[2]], [a[0] + wa, a[1], a[2]], [b[0] + wb, b[1], b[2]], [b[0] - wb, b[1], b[2]]];
+            if (i + 2 === pts.length) quad.splice(3, 0, [b[0], b[1] + wb * 0.9, b[2]]);
+            H.both(g, quad, color, back);
+          }
+        };
+        const bowGeo = () => {
+          const g = geometry(), c = [0, 9.3, -5.7], ry = "#e8253a", rd = "#a80f22";
+          const loop = (s) => lathe({ profile: [[0, -1], [0.7, -0.75], [1, 0], [0.7, 0.75], [0, 1]], segments: 8, color: ry });
+          const parts = [];
+          for (const s of [-1, 1]) {
+            const L = loop(s), v = L.verts;
+            for (let i = 0; i < v.length; i += 3) {
+              const x = v[i] * 2.7, y = v[i + 1] * 4.5, z = v[i + 2] * 1.6, a = 1.25 * s;
+              v[i] = c[0] + s * 4.1 + x * Math.cos(a) - y * Math.sin(a) * 0.55; v[i + 1] = c[1] + 0.9 + x * Math.sin(a) * 0.55 + y * Math.cos(a) * 0.62; v[i + 2] = c[2] + z - 0.3;
+            }
+            parts.push(L);
+            const pts = [];
+            for (let t = 0; t <= 1.0001; t += 0.125) pts.push([c[0] + s * (0.6 + 1.6 * t) + Math.sin(t * 8 + s) * 0.6, c[1] - 0.8 - t * 17, c[2] - 0.35 - Math.sin(t * 3.1) * 0.9 + t * 1.2]);
+            ribbon(g, pts, 0.8, ry, rd);
+          }
+          parts.push(lathe({ profile: [[0, -1.6], [1.5, -1.05], [1.7, 1.05], [0, 1.6]], segments: 7, color: rd }));
+          const kv = parts[parts.length - 1].verts;
+          for (let i = 0; i < kv.length; i += 3) { const y = kv[i + 1]; kv[i + 1] = c[1] + kv[i] * 0; kv[i] = kv[i]; kv[i + 1] = c[1] + y; kv[i + 2] = c[2] - 0.2 + kv[i + 2] * 0.7; }
+          return merge(g, ...parts);
+        };
+        const lights = () => {
+          const T = H.trunk(true), geo = [], COLS = ["#ff2d3d", "#2fd655", "#2f8bff", "#ffd23a", "#ff8a1f", "#c45cff"], N = 64, pts = [];
+          for (let i = 0; i < N; i++) {
+            const a = i / N * Math.PI * 2, f = Math.max(0, Math.sin(a)), y = T.top - 0.05 - 1.15 * f * f;
+            const [hx, hz, , cz] = T.ring(y);
+            pts.push(T.lift([Math.cos(a) * hx, y, cz + Math.sin(a) * hz], [Math.cos(a), 0.2, Math.sin(a)], 0.12));
+          }
+          for (let i = 0; i < N; i++) {
+            const a = pts[i], b = pts[(i + 1) % N], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d);
+            geo.push(BL.models.along(lathe({ profile: [[0.06, 0], [0.06, l]], segments: 4, color: "#1d4a22" }), a[0], a[1], a[2], d[0], d[1], d[2]));
+            if (i % 3 === 0) {
+              const o = [a[0] - (pts[(i + N - 1) % N][0] + pts[(i + 1) % N][0]) / 2 + a[0], 0, 0], ang = i / N * Math.PI * 2, out = [Math.cos(ang), -0.9, Math.sin(ang)];
+              const bulb = lathe({ profile: [[0, 0], [0.15, 0.07], [0.24, 0.3], [0.2, 0.58], [0, 0.76]], segments: 6, color: COLS[(i / 3) % COLS.length], emissive: 1 });
+              geo.push(BL.models.along(bulb, a[0], a[1], a[2], out[0], out[1], out[2]));
+            }
+          }
+          return merge(...geo);
+        };
+        const head = (shut) => merge(blocks, H.scaled(face(shut), u), H.scaled(bowGeo(), u));
+        return { ...body, torso: merge(body.torso, H.scaled(lights(), u)), armL, headOpen: head(false), headClosed: head(true) };
       },
       torso(k, v) {
         const top = k.color("#1b1b1f"), topDk = k.color("#2a2a31"), shorts = k.color("#e23a72"), shortsDk = k.color("#c42f62");
